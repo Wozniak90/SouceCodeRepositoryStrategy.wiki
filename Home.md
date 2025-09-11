@@ -451,3 +451,93 @@ flowchart LR
 
 ---
 
+## Zdroje
+### SAP: ABAP Cloud & S/4HANA
+
+- ABAP Cloud – přehled a principy. [help.sap.com+2help.sap.com+2](https://help.sap.com/docs/abap-cloud/abap-cloud/abap-cloud-in-nutshell?utm_source=chatgpt.com)
+    
+- S/4HANA Cloud ABAP Environment (embedded/“Steampunk”). [help.sap.com](https://help.sap.com/doc/abapdocu_cp_index_htm/CLOUD/en-US/ABENS4_HANA_CLOUD_ABAP_ENV_GLOSRY.html?utm_source=chatgpt.com)
+    
+- ABAP Cloud – background PDF (3-tier model, clean core). [help.sap.com](https://help.sap.com/doc/112b8531132e43398ed50b2ad38ab14b/latest/en-US/ffa919727c624f25a95bd2f9443244f4.pdf?utm_source=chatgpt.com)
+    
+
+### SAP: gCTS / CTS / CTS+
+
+- gCTS – koncept a použití Gitu v transportech. [help.sap.com+1](https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/f319b168e87e42149e25e13c08d002b9.html?utm_source=chatgpt.com)
+    
+- Aktivace gCTS (průvodce). [help.sap.com](https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/e7a002e42d8544ae975c53bd112eb2f8.html?utm_source=chatgpt.com)
+    
+- gCTS registry / novinky. [help.sap.com](https://help.sap.com/doc/34796706f38646f68d51a0fa0d4636e4/100/en-US/7976655f22f34a64b64c4526418db7ed.html?utm_source=chatgpt.com)
+    
+- CTS / CTS+ – obecný přehled a dokumentace. [SAP Support Portal+2SAP Support Portal+2](https://support.sap.com/en/tools/software-logistics-tools/change-and-transport-system.html?utm_source=chatgpt.com)
+    
+
+### SAP: Cloud ALM (Change & Deployment)
+
+- Release & Deployment Management (best practices). [SAP Support Portal](https://support.sap.com/en/alm/sap-cloud-alm/implementation/sap-cloud-alm-implementation-expert-portal/change-deployment-management.html?utm_source=chatgpt.com)
+    
+- Learning Journey – Managing Change and Deployment. [SAP Learning](https://learning.sap.com/learning-journeys/transforming-for-success-solution-transformation-with-sap-cloud-alm/managing-change-and-deployment?utm_source=chatgpt.com)
+    
+
+### SAP: CI/CD – Project “Piper”
+
+- Oficiální dokumentace Project “Piper” + guided tour. [Project Piper+1](https://www.project-piper.io/?utm_source=chatgpt.com)
+    
+- GitHub Action pro Piper. [GitHub](https://github.com/SAP/project-piper-action?utm_source=chatgpt.com)
+    
+- Jenkins shared library (piper/jenkins-library). [GitHub](https://github.com/SAP/jenkins-library?utm_source=chatgpt.com)
+    
+
+### SAP: abapGit
+
+- SAP Help – práce s abapGit (včetně BTP/Steampunk). [help.sap.com](https://help.sap.com/docs/btp/sap-business-technology-platform/working-with-abapgit?utm_source=chatgpt.com)
+    
+- abapGit – oficiální repozitář a dokumentace. [GitHub+1](https://github.com/abapGit/abapGit?utm_source=chatgpt.com)
+    
+
+### SAP: CAP & Multitenancy (SaaS)
+
+- CAP Multitenancy (capire) a MTXS reference. [cap.cloud.sap+1](https://cap.cloud.sap/docs/guides/multitenancy/?utm_source=chatgpt.com)
+    
+- CAP – „Get started“ a obecné info. [cap.cloud.sap+1](https://cap.cloud.sap/docs/get-started/?utm_source=chatgpt.com)
+    
+- Multitenancy v ABAP Environment (poměr/terminologie). [help.sap.com](https://help.sap.com/docs/btp/sap-business-technology-platform/multitenancy-in-abap-environment?utm_source=chatgpt.com)
+    
+
+### SAP: Kvalita kódu (ATC, AUnit)
+
+- ATC – spouštění a vzdálené kontroly. [help.sap.com](https://help.sap.com/docs/btp/sap-business-technology-platform/executing-abap-test-cockpit-atc-check-runs?utm_source=chatgpt.com)
+    
+- ABAP Unit – přehled a použití (ADT). [help.sap.com+1](https://help.sap.com/docs/abap-cloud/abap-development-tools-user-guide/unit-testing-in-abap?utm_source=chatgpt.com)
+    
+- Piper krok: gctsExecuteABAPQualityChecks (ATC+AUnit v CI). [Project Piper](https://www.project-piper.io/steps/gctsExecuteABAPQualityChecks/?utm_source=chatgpt.com)
+    
+
+---
+
+### GitHub (platforma, bezpečnost, governance)
+
+- Actions – přehled a workflow syntaxe. [GitHub Docs+1](https://docs.github.com/actions?utm_source=chatgpt.com)
+    
+- Advanced Security & CodeQL. [GitHub Docs+2GitHub Docs+2](https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security?utm_source=chatgpt.com)
+    
+- Enterprise Managed Users (EMU): přehled a „getting started“. [GitHub Docs+1](https://docs.github.com/en/enterprise-cloud%40latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users?utm_source=chatgpt.com)
+    
+- CODEOWNERS a branch protection / rulesets. [GitHub Docs+2GitHub Docs+2](https://docs.github.com/articles/about-code-owners?utm_source=chatgpt.com)
+    
+- Packages / Container Registry. [GitHub Docs+1](https://docs.github.com/packages?utm_source=chatgpt.com)
+    
+- Mermaid v Markdownu na GitHubu (rendering). [GitHub Docs+1](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams?utm_source=chatgpt.com)
+    
+
+### GitLab (platforma, bezpečnost, řízení přístupu)
+
+- GitLab CI/CD – start a reference. [docs.gitlab.com+1](https://docs.gitlab.com/ci/?utm_source=chatgpt.com)
+    
+- Aplik. bezpečnost: SAST / DAST / Dependency scanning. [docs.gitlab.com+2docs.gitlab.com+2](https://docs.gitlab.com/user/application_security/sast/?utm_source=chatgpt.com)
+    
+- Remote Development / Workspaces. [docs.gitlab.com+1](https://docs.gitlab.com/user/project/remote_development/?utm_source=chatgpt.com)
+    
+- Group SAML SSO & SCIM. [docs.gitlab.com+1](https://docs.gitlab.com/user/group/saml_sso/?utm_source=chatgpt.com)
+    
+- Package Registry (uživatelské i administrace). [docs.gitlab.com+1](https://docs.gitlab.com/user/packages/?utm_source=chatgpt.com)
