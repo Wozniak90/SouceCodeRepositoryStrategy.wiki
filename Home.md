@@ -28,9 +28,8 @@ Tento dokument mapuje hlavní větve pro budování a sdílení SAP vývoje nap�
 
 ---
 
-## Rozhodovací mapa (Mermaid)
+## Rozhodovací mapa
 
-> Na GitHubu klikněte na **Raw**, nebo zobrazte Markdown pro vykreslení diagramu Mermaid.
 
 ```mermaid
 flowchart TD
@@ -295,18 +294,20 @@ Tato kapitola rozvíjí větev **In‑System** s **GitHub‑centrickým** toolch
 
 ```mermaid
 flowchart LR
-  DEV[S/4 DEV] -- gCTS push --> GH[GitHub repo(zitáře)]
-  GH --> PR[Pull Requesty + review]
-  PR --> GA[GitHub Actions CI]
-  GA --> ATC[ATC Remote Checks + AUnit]
-  GA --> QA[Import do QA přes gCTS]
-  QA --> PROD[Transport do PROD přes gCTS]
-  CALM[SAP Cloud ALM] --- GH
+  DEV["S/4 DEV"] -->|gCTS push| GH["GitHub Repos"]
+  GH --> PR["Pull Requests & Reviews"]
+  PR --> GA["GitHub Actions CI"]
+  GA --> ATC["ATC Remote Checks + AUnit"]
+  GA --> QA["Import to QA via gCTS"]
+  QA --> PROD["Transport to PROD via gCTS"]
+  CALM["SAP Cloud ALM"] --- GH
   CALM --- QA
   CALM --- PROD
+
 ```
 
 ### Předpoklady
+
 - **S/4HANA** (Private Cloud nebo On‑Prem) s **gCTS** na vaší verzi ABAP platformy.
 - **GitHub Enterprise** organizace (nebo Team) se zapnutým SAML SSO; **PAT** nebo GitHub App pro gCTS.
 - **Transportní landscape** (DEV → QA → PROD) s definovanými **TMS** trasami.
@@ -450,4 +451,3 @@ flowchart LR
 
 ---
 
-> **Licence:** Publikujte pod MIT nebo jinou vhodnou licencí pro dokumentaci.
