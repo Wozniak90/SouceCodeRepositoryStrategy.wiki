@@ -9,27 +9,28 @@ Tento dokument mapuje hlavní větve pro budování a sdílení SAP vývoje nap�
 ---
 
 ## Obsah
-- [Rozhodovací mapa (Mermaid)](#rozhodovaci-mapa-mermaid)
+- [Rozhodovací mapa (Mermaid)](#rozhodovací-mapa)
 - [Platformy: GitHub vs GitLab](#platformy-github-vs-gitlab)
-- [Větve & možnosti (Pro / Proti / Best Practices)](#vetve--moznosti-pro--proti--best-practices)
+- [Větve & možnosti (Pro / Proti / Best Practices)](#větve--možnosti-pro--proti--best-practices)
   - [Side‑by‑Side: SAP BTP ABAP env (Steampunk) — Multi‑Tenant SaaS](#side-by-side-sap-btp-abap-env-steampunk--multi-tenant-saas)
   - [Side‑by‑Side: SAP BTP CAP (Node/Java) — Multi‑Tenant SaaS](#side-by-side-sap-btp-cap-nodejava--multi-tenant-saas)
-  - [In‑System: S/4HANA Add‑On (AAK) s rezervovaným jmenným prostorem](#in-system-s4hana-add-on-aak-s-rezervovanym-jmennym-prostorem)
+  - [In‑System: S/4HANA Add‑On (AAK) s rezervovaným jmenným prostorem](#in-system-s4hana-add-on-aak-s-rezervovaným-jmenným-prostorem)
   - [In‑System: Developer Extensibility (ABAP Cloud) v S/4HANA](#in-system-developer-extensibility-abap-cloud-v-s4hana)
   - [Lifecycle: gCTS (Git‑enabled Change & Transport System)](#lifecycle-gcts-git-enabled-change--transport-system)
   - [Lifecycle: CTS+ / TMS](#lifecycle-cts--tms)
-  - [Lifecycle: abapGit (vývojářský přenos / utility)](#lifecycle-abapgit-vyvojarsky-prenos--utility)
+  - [Lifecycle: abapGit (vývojářský přenos / utility)](#lifecycle-abapgit-vývojářský-přenos--utility)
   - [Quality Gates: ATC, AUnit, Code Coverage](#quality-gates-atc-aunit-code-coverage)
   - [Change & Deployment: SAP Cloud ALM](#change--deployment-sap-cloud-alm)
-- [**In‑System v S/4HANA s GitHubem — nastavení od nuly (krok za krokem)**](#in-system-v-s4hana-s-githubem--nastaveni-od-nuly-krok-za-krokem)
-- [Side‑by‑Side vs In‑System — rychlé srovnání](#side-by-side-vs-in-system--rychle-srovnani)
-- [Metodika: Sdílení kódu uvnitř jedné firmy pro více zákazníků](#metodika-sdileni-kodu-uvnitr-jedne-firmy-pro-vice-zakazniku)
-- [Doporučené východisko (SAP Best Practice)](#doporučene-vychodisko-sap-best-practice)
+- [**In‑System v S/4HANA s GitHubem — nastavení od nuly (krok za krokem)**](#in-system-v-s4hana-s-githubem--nastavení-od-nuly-krok-za-krokem)
+- [Side‑by‑Side vs In‑System — rychlé srovnání](#side-by-side-vs-in-system--rychlé-srovnání)
+- [Metodika: Sdílení kódu uvnitř jedné firmy pro více zákazníků](#metodika-sdílení-kódu-uvnitř-jedné-firmy-pro-více-zákazníků)
+- [Doporučené východisko (SAP Best Practice)](#doporučené-východisko-sap-best-practice)
+- [Zdroje](#zdroje)
+- [Příloha: UI5 ⚡️ vlastní NPM balíček (GitHub Packages) — vytvoření, publikace a použití](#příloha-ui5--vlastní-npm-balíček-github-packages--vytvoření-publikace-a-použití)
 
 ---
 
 ## Rozhodovací mapa
-
 
 ```mermaid
 flowchart TD
@@ -303,7 +304,6 @@ flowchart LR
   CALM["SAP Cloud ALM"] --- GH
   CALM --- QA
   CALM --- PROD
-
 ```
 
 ### Předpoklady
@@ -452,92 +452,228 @@ flowchart LR
 ---
 
 ## Zdroje
-### SAP: ABAP Cloud & S/4HANA
 
-- ABAP Cloud – přehled a principy. [help.sap.com+2help.sap.com+2](https://help.sap.com/docs/abap-cloud/abap-cloud/abap-cloud-in-nutshell?utm_source=chatgpt.com)
-    
-- S/4HANA Cloud ABAP Environment (embedded/“Steampunk”). [help.sap.com](https://help.sap.com/doc/abapdocu_cp_index_htm/CLOUD/en-US/ABENS4_HANA_CLOUD_ABAP_ENV_GLOSRY.html?utm_source=chatgpt.com)
-    
-- ABAP Cloud – background PDF (3-tier model, clean core). [help.sap.com](https://help.sap.com/doc/112b8531132e43398ed50b2ad38ab14b/latest/en-US/ffa919727c624f25a95bd2f9443244f4.pdf?utm_source=chatgpt.com)
-    
+### SAP: ABAP Cloud & S/4HANA
+- ABAP Cloud – přehled a principy. <https://help.sap.com/docs/abap-cloud/abap-cloud/abap-cloud-in-nutshell>
+- S/4HANA Cloud ABAP Environment (embedded/“Steampunk”). <https://help.sap.com/doc/abapdocu_cp_index_htm/CLOUD/en-US/ABENS4_HANA_CLOUD_ABAP_ENV_GLOSRY.html>
+- ABAP Cloud – background PDF (3-tier model, clean core). <https://help.sap.com/doc/112b8531132e43398ed50b2ad38ab14b/latest/en-US/ffa919727c624f25a95bd2f9443244f4.pdf>
 
 ### SAP: gCTS / CTS / CTS+
-
-- gCTS – koncept a použití Gitu v transportech. [help.sap.com+1](https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/f319b168e87e42149e25e13c08d002b9.html?utm_source=chatgpt.com)
-    
-- Aktivace gCTS (průvodce). [help.sap.com](https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/e7a002e42d8544ae975c53bd112eb2f8.html?utm_source=chatgpt.com)
-    
-- gCTS registry / novinky. [help.sap.com](https://help.sap.com/doc/34796706f38646f68d51a0fa0d4636e4/100/en-US/7976655f22f34a64b64c4526418db7ed.html?utm_source=chatgpt.com)
-    
-- CTS / CTS+ – obecný přehled a dokumentace. [SAP Support Portal+2SAP Support Portal+2](https://support.sap.com/en/tools/software-logistics-tools/change-and-transport-system.html?utm_source=chatgpt.com)
-    
+- gCTS – koncept a použití Gitu v transportech. <https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/f319b168e87e42149e25e13c08d002b9.html>
+- Aktivace gCTS (průvodce). <https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/e7a002e42d8544ae975c53bd112eb2f8.html>
+- gCTS registry / novinky. <https://help.sap.com/doc/34796706f38646f68d51a0fa0d4636e4/100/en-US/7976655f22f34a64b64c4526418db7ed.html>
+- CTS / CTS+ – obecný přehled a dokumentace. <https://support.sap.com/en/tools/software-logistics-tools/change-and-transport-system.html>
 
 ### SAP: Cloud ALM (Change & Deployment)
-
-- Release & Deployment Management (best practices). [SAP Support Portal](https://support.sap.com/en/alm/sap-cloud-alm/implementation/sap-cloud-alm-implementation-expert-portal/change-deployment-management.html?utm_source=chatgpt.com)
-    
-- Learning Journey – Managing Change and Deployment. [SAP Learning](https://learning.sap.com/learning-journeys/transforming-for-success-solution-transformation-with-sap-cloud-alm/managing-change-and-deployment?utm_source=chatgpt.com)
-    
+- Release & Deployment Management (best practices). <https://support.sap.com/en/alm/sap-cloud-alm/implementation/sap-cloud-alm-implementation-expert-portal/change-deployment-management.html>
+- Learning Journey – Managing Change and Deployment. <https://learning.sap.com/learning-journeys/transforming-for-success-solution-transformation-with-sap-cloud-alm/managing-change-and-deployment>
 
 ### SAP: CI/CD – Project “Piper”
-
-- Oficiální dokumentace Project “Piper” + guided tour. [Project Piper+1](https://www.project-piper.io/?utm_source=chatgpt.com)
-    
-- GitHub Action pro Piper. [GitHub](https://github.com/SAP/project-piper-action?utm_source=chatgpt.com)
-    
-- Jenkins shared library (piper/jenkins-library). [GitHub](https://github.com/SAP/jenkins-library?utm_source=chatgpt.com)
-    
+- Oficiální dokumentace Project “Piper” + guided tour. <https://www.project-piper.io/>
+- GitHub Action pro Piper. <https://github.com/SAP/project-piper-action>
+- Jenkins shared library (piper/jenkins-library). <https://github.com/SAP/jenkins-library>
 
 ### SAP: abapGit
-
-- SAP Help – práce s abapGit (včetně BTP/Steampunk). [help.sap.com](https://help.sap.com/docs/btp/sap-business-technology-platform/working-with-abapgit?utm_source=chatgpt.com)
-    
-- abapGit – oficiální repozitář a dokumentace. [GitHub+1](https://github.com/abapGit/abapGit?utm_source=chatgpt.com)
-    
+- SAP Help – práce s abapGit (včetně BTP/Steampunk). <https://help.sap.com/docs/btp/sap-business-technology-platform/working-with-abapgit>
+- abapGit – oficiální repozitář a dokumentace. <https://github.com/abapGit/abapGit>
 
 ### SAP: CAP & Multitenancy (SaaS)
-
-- CAP Multitenancy (capire) a MTXS reference. [cap.cloud.sap+1](https://cap.cloud.sap/docs/guides/multitenancy/?utm_source=chatgpt.com)
-    
-- CAP – „Get started“ a obecné info. [cap.cloud.sap+1](https://cap.cloud.sap/docs/get-started/?utm_source=chatgpt.com)
-    
-- Multitenancy v ABAP Environment (poměr/terminologie). [help.sap.com](https://help.sap.com/docs/btp/sap-business-technology-platform/multitenancy-in-abap-environment?utm_source=chatgpt.com)
-    
+- CAP Multitenancy (capire) a MTXS reference. <https://cap.cloud.sap/docs/guides/multitenancy/>
+- CAP – „Get started“ a obecné info. <https://cap.cloud.sap/docs/get-started/>
+- Multitenancy v ABAP Environment (poměr/terminologie). <https://help.sap.com/docs/btp/sap-business-technology-platform/multitenancy-in-abap-environment>
 
 ### SAP: Kvalita kódu (ATC, AUnit)
+- ATC – spouštění a vzdálené kontroly. <https://help.sap.com/docs/btp/sap-business-technology-platform/executing-abap-test-cockpit-atc-check-runs>
+- ABAP Unit – přehled a použití (ADT). <https://help.sap.com/docs/abap-cloud/abap-development-tools-user-guide/unit-testing-in-abap>
+- Piper krok: gctsExecuteABAPQualityChecks (ATC+AUnit v CI). <https://www.project-piper.io/steps/gctsExecuteABAPQualityChecks/>
 
-- ATC – spouštění a vzdálené kontroly. [help.sap.com](https://help.sap.com/docs/btp/sap-business-technology-platform/executing-abap-test-cockpit-atc-check-runs?utm_source=chatgpt.com)
-    
-- ABAP Unit – přehled a použití (ADT). [help.sap.com+1](https://help.sap.com/docs/abap-cloud/abap-development-tools-user-guide/unit-testing-in-abap?utm_source=chatgpt.com)
-    
-- Piper krok: gctsExecuteABAPQualityChecks (ATC+AUnit v CI). [Project Piper](https://www.project-piper.io/steps/gctsExecuteABAPQualityChecks/?utm_source=chatgpt.com)
-    
+### GitHub (platforma, bezpečnost, governance)
+- Actions – přehled a workflow syntaxe. <https://docs.github.com/actions>
+- Advanced Security & CodeQL. <https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security>
+- Enterprise Managed Users (EMU): přehled a „getting started“. <https://docs.github.com/en/enterprise-cloud%40latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users>
+- CODEOWNERS a branch protection / rulesets. <https://docs.github.com/articles/about-code-owners>
+- Packages / Container Registry. <https://docs.github.com/packages>
+- Mermaid v Markdownu na GitHubu (rendering). <https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams>
+
+### GitLab (platforma, bezpečnost, řízení přístupu)
+- GitLab CI/CD – start a reference. <https://docs.gitlab.com/ci/>
+- Aplik. bezpečnost: SAST / DAST / Dependency scanning. <https://docs.gitlab.com/user/application_security/sast/>
+- Remote Development / Workspaces. <https://docs.gitlab.com/user/project/remote_development/>
+- Group SAML SSO & SCIM. <https://docs.gitlab.com/user/group/saml_sso/>
+- Package Registry (uživatelské i administrace). <https://docs.gitlab.com/user/packages/>
 
 ---
 
-### GitHub (platforma, bezpečnost, governance)
+## Příloha: UI5 ⚡️ vlastní NPM balíček (GitHub Packages) — vytvoření, publikace a použití
 
-- Actions – přehled a workflow syntaxe. [GitHub Docs+1](https://docs.github.com/actions?utm_source=chatgpt.com)
-    
-- Advanced Security & CodeQL. [GitHub Docs+2GitHub Docs+2](https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security?utm_source=chatgpt.com)
-    
-- Enterprise Managed Users (EMU): přehled a „getting started“. [GitHub Docs+1](https://docs.github.com/en/enterprise-cloud%40latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users?utm_source=chatgpt.com)
-    
-- CODEOWNERS a branch protection / rulesets. [GitHub Docs+2GitHub Docs+2](https://docs.github.com/articles/about-code-owners?utm_source=chatgpt.com)
-    
-- Packages / Container Registry. [GitHub Docs+1](https://docs.github.com/packages?utm_source=chatgpt.com)
-    
-- Mermaid v Markdownu na GitHubu (rendering). [GitHub Docs+1](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams?utm_source=chatgpt.com)
-    
+> **Poznámka k aktuálnímu stavu:** Lokálně jsme knihovnu úspěšně rozběhli (přes `start-local` a/nebo `project-shim` / `loader.config`), nicméně **pro produkční deploy** je třeba zajistit, aby se **zdroje knihovny dostaly do buildu `dist`**. Tj. použít **project‑shim v `ui5.yaml`** (ne jen `ui5-local.yaml`) **nebo** „vendor copy“ do `webapp/` přes `prebuild` skript. Viz také:  
+> • Using npm packages in UI5 **without shims**: <https://community.sap.com/t5/technology-blog-posts-by-sap/using-npm-packages-in-ui5-without-shims/ba-p/13498798>  
+> • **Project shims** – using npm modules with UI5: <https://community.sap.com/t5/technology-blog-posts-by-members/project-shims-using-npm-modules-with-ui5/ba-p/13474992>
 
-### GitLab (platforma, bezpečnost, řízení přístupu)
+### TL;DR
+1) Knihovna jako **UI5 library** (`ui5.yaml type: library`, `src/com/wozniak/library.js`, `utils.js`, `metadata.name = com.wozniak`).  
+2) Publikace na **GitHub Packages** (npm) — ideálně přes Actions s `GITHUB_TOKEN`.  
+3) V appce přidat závislost `"@wozniak90/shared-utils": "^x.y.z"`.  
+4) Do buildu dostat zdroje knihovny:  
+   - **A:** `project-shim` v **`ui5.yaml`** appky (čisté), **neproxyovat `/resources`** na CDN.  
+   - **B:** **vendor copy** do `webapp/(resources|thirdparty)/com/wozniak` + `sap.ui.loader.config({paths:{...}})`.  
+5) Importovat jako `"com/wozniak/utils"`; (volitelně) preload knihovny přes `"com.wozniak": {}` v `manifest.json`.
 
-- GitLab CI/CD – start a reference. [docs.gitlab.com+1](https://docs.gitlab.com/ci/?utm_source=chatgpt.com)
-    
-- Aplik. bezpečnost: SAST / DAST / Dependency scanning. [docs.gitlab.com+2docs.gitlab.com+2](https://docs.gitlab.com/user/application_security/sast/?utm_source=chatgpt.com)
-    
-- Remote Development / Workspaces. [docs.gitlab.com+1](https://docs.gitlab.com/user/project/remote_development/?utm_source=chatgpt.com)
-    
-- Group SAML SSO & SCIM. [docs.gitlab.com+1](https://docs.gitlab.com/user/group/saml_sso/?utm_source=chatgpt.com)
-    
-- Package Registry (uživatelské i administrace). [docs.gitlab.com+1](https://docs.gitlab.com/user/packages/?utm_source=chatgpt.com)
+### Knihovna — struktura a ukázky
+```
+SharedUtils/
+├─ ui5.yaml                  # type: library, metadata.name = com.wozniak
+├─ package.json              # name: @wozniak90/shared-utils
+└─ src/com/wozniak/
+   ├─ library.js
+   └─ utils.js
+```
+`ui5.yaml`:
+```yaml
+specVersion: "3.1"
+type: library
+metadata:
+  name: com.wozniak
+```
+`library.js`:
+```js
+sap.ui.define([], function () {
+  "use strict";
+  return sap.ui.getCore().initLibrary({
+    name: "com.wozniak",
+    version: "0.1.5",
+    noLibraryCSS: true,
+    types: [], interfaces: [], controls: [], elements: []
+  });
+});
+```
+`utils.js`:
+```js
+sap.ui.define([], function () {
+  "use strict";
+  return {
+    getHello(name = "Světe") { return `Ahoj, ${name}!`; }
+  };
+});
+```
+
+`package.json`:
+```json
+{
+  "name": "@wozniak90/shared-utils",
+  "version": "0.1.5",
+  "publishConfig": { "registry": "https://npm.pkg.github.com" },
+  "files": ["src", "ui5.yaml", "README.md"]
+}
+```
+
+### Publikace (GitHub Actions)
+`.github/workflows/publish.yml`:
+```yaml
+name: Publish to GitHub Packages
+on:
+  release:
+    types: [published]
+  push:
+    tags: ['v*']
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NPM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@wozniak90'
+      - run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
+      - run: npm publish
+```
+
+### Instalace a použití v cílové appce
+`package.json` (app):
+```json
+{
+  "dependencies": {
+    "@wozniak90/shared-utils": "^0.1.5"
+  }
+}
+```
+
+#### Varianta A — `project-shim` v **`ui5.yaml`** (build/deploy)
+`ui5.yaml` (app, 2 dokumenty):
+```yaml
+specVersion: "3.1"
+type: application
+metadata: { name: net.atos.wozniak.frankenstein.billingdocuments.frankenstein }
+framework:
+  name: SAPUI5
+  version: "1.120.0"
+  libraries:
+    - name: sap.ui.core
+    - name: sap.m
+    - name: sap.ushell
+    - name: sap.f
+    - name: sap.ui.comp
+    - name: sap.ui.generic.app
+    - name: sap.suite.ui.generic.template
+    - name: themelib_sap_horizon
+---
+specVersion: "3.1"
+kind: extension
+type: project-shim
+metadata: { name: shim-wozniak-shared-utils }
+shims:
+  configurations:
+    "@wozniak90/shared-utils":
+      specVersion: "3.1"
+      type: library
+      metadata: { name: com.wozniak }
+      resources:
+        configuration:
+          paths: { src: "src" }
+```
+> Pozor, **neproxyujte `/resources`** na `ui5.sap.com`, jinak přepíšete vlastní lib.
+
+#### Varianta B — vendor copy + loader paths (jistota)
+`package.json` (app):
+```json
+{
+  "scripts": {
+    "prebuild": "rm -rf webapp/thirdparty/com/wozniak && mkdir -p webapp/thirdparty/com/wozniak && cp -r node_modules/@wozniak90/shared-utils/src/com/wozniak/* webapp/thirdparty/com/wozniak/",
+    "build": "ui5 build --all"
+  }
+}
+```
+`Component.js`:
+```js
+sap.ui.loader.config({
+  paths: { "com/wozniak": sap.ui.require.toUrl("thirdparty/com/wozniak") }
+});
+```
+`manifest.json` (volitelně, preload):
+```json
+"sap.ui5": { "dependencies": { "libs": { "com.wozniak": {} } } }
+```
+
+#### Import v kódu
+```js
+sap.ui.define(["com/wozniak/utils", "sap/m/MessageToast"], function (Utils, MessageToast) {
+  "use strict";
+  MessageToast.show(Utils.getHello("Světe"));
+});
+```
+
+### Debug checklist
+- `/resources/com/wozniak/library.js` a `/resources/com/wozniak/utils.js` **200 OK** v prohlížeči.  
+- `npm ls @wozniak90/shared-utils` ukazuje verzi v **té** appce.  
+- `src/com/wozniak/library.js` existuje a namespace je **`com.wozniak`** (lowercase cesty).  
+- `start-local` čte `ui5-local.yaml`; **build/deploy** čte **`ui5.yaml`**.  
+- Pokud proxy → **nepřepisujte `/resources`** z CDN.
+
