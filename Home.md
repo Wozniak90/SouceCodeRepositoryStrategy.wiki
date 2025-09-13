@@ -1,15 +1,15 @@
 # SAP vývoj pro více zákazníků — Rozhodovací mapa & průvodce
 
-*Poslední aktualizace: 2025‑09‑11*
+*Poslední aktualizace: 2025‑09‑13*
 
 **Východisko:** *Clean‑Core & ABAP Cloud First*
 
-Tento dokument mapuje hlavní větve pro budování a sdílení SAP vývoje napříč **více zákazníky** (externí/partnerský tým nebo centrální tým jedné firmy), porovnává **GitHub vs GitLab** pro dodávky a popisuje **metodiku** spolupráce a znovupoužitelnosti.
+Tento dokument mapuje hlavní větve pro budování a sdílení SAP vývoje napříč **více zákazníky**, porovnává **GitHub vs GitLab** pro dodávky a popisuje **metodiku** spolupráce a znovupoužitelnosti. Obsahuje i rozšířenou kapitolu pro **In‑System v S/4HANA s GitHubem** včetně kroků „od nuly“ a práce s **tokeny** v GitHubu a **proměnnými v BAS**.
 
 ---
 
 ## Obsah
-- [Rozhodovací mapa (Mermaid)](#rozhodovací-mapa)
+- [Rozhodovací mapa (Mermaid)](#rozhodovací-mapa-mermaid)
 - [Platformy: GitHub vs GitLab](#platformy-github-vs-gitlab)
 - [Větve & možnosti (Pro / Proti / Best Practices)](#větve--možnosti-pro--proti--best-practices)
   - [Side‑by‑Side: SAP BTP ABAP env (Steampunk) — Multi‑Tenant SaaS](#side-by-side-sap-btp-abap-env-steampunk--multi-tenant-saas)
@@ -22,15 +22,17 @@ Tento dokument mapuje hlavní větve pro budování a sdílení SAP vývoje nap�
   - [Quality Gates: ATC, AUnit, Code Coverage](#quality-gates-atc-aunit-code-coverage)
   - [Change & Deployment: SAP Cloud ALM](#change--deployment-sap-cloud-alm)
 - [**In‑System v S/4HANA s GitHubem — nastavení od nuly (krok za krokem)**](#in-system-v-s4hana-s-githubem--nastavení-od-nuly-krok-za-krokem)
+  - [Tokeny a proměnné (GitHub & BAS) — prakticky](#tokeny-a-proměnné-github--bas--prakticky)
 - [Side‑by‑Side vs In‑System — rychlé srovnání](#side-by-side-vs-in-system--rychlé-srovnání)
 - [Metodika: Sdílení kódu uvnitř jedné firmy pro více zákazníků](#metodika-sdílení-kódu-uvnitř-jedné-firmy-pro-více-zákazníků)
 - [Doporučené východisko (SAP Best Practice)](#doporučené-východisko-sap-best-practice)
 - [Zdroje](#zdroje)
-- [Příloha: UI5 ⚡️ vlastní NPM balíček (GitHub Packages) — vytvoření, publikace a použití](#příloha-ui5--vlastní-npm-balíček-github-packages--vytvoření-publikace-a-použití)
 
 ---
 
-## Rozhodovací mapa
+## Rozhodovací mapa (Mermaid)
+
+> Na GitHubu klikněte na **Raw**, nebo zobrazte Markdown pro vykreslení diagramu Mermaid.
 
 ```mermaid
 flowchart TD
@@ -101,7 +103,7 @@ Jednou vyvinout, provoz pro více zákazníků jako multi‑tenant SaaS na BTP. 
 
 **Poznámky & tipy**
 - Spojte s **Project Piper** ABAP Environment Pipeline
-- Používejte released remote/local APIs; vyhněte se přístupu na tabulky
+- Používejte released remote/local APIs; vyhněte se přímému přístupu na tabulky
 
 ---
 
@@ -295,106 +297,131 @@ Tato kapitola rozvíjí větev **In‑System** s **GitHub‑centrickým** toolch
 
 ```mermaid
 flowchart LR
-  DEV["S/4 DEV"] -->|gCTS push| GH["GitHub Repos"]
-  GH --> PR["Pull Requests & Reviews"]
+  DEV["S/4 DEV"] -->|gCTS push| GH["GitHub repozitáře"]
+  GH --> PR["Pull Requesty & review"]
   PR --> GA["GitHub Actions CI"]
   GA --> ATC["ATC Remote Checks + AUnit"]
-  GA --> QA["Import to QA via gCTS"]
-  QA --> PROD["Transport to PROD via gCTS"]
+  GA --> QA["Import do QA přes gCTS"]
+  QA --> PROD["Transport do PROD přes gCTS"]
   CALM["SAP Cloud ALM"] --- GH
   CALM --- QA
   CALM --- PROD
 ```
 
 ### Předpoklady
-
 - **S/4HANA** (Private Cloud nebo On‑Prem) s **gCTS** na vaší verzi ABAP platformy.
 - **GitHub Enterprise** organizace (nebo Team) se zapnutým SAML SSO; **PAT** nebo GitHub App pro gCTS.
 - **Transportní landscape** (DEV → QA → PROD) s definovanými **TMS** trasami.
 - Volitelné: **Centrální ATC** pro vzdálené kontroly, **SAP Cloud ALM** pro orchestraci změn.
 
+### Tokeny a proměnné (GitHub & BAS) — prakticky
+
+**Cíl:** mít bezpečně uložený přístup do GitHubu (pro gCTS/CI) a pohodlné proměnné v BAS při oživování.
+
+#### 1) Vytvoření GitHub PAT (doporučeno: jemně omezený „fine‑grained“)
+- GitHub → **Settings** → **Developer settings** → **Personal access tokens** → **Fine‑grained tokens**.
+- **Repository access:** vyberte jen konkrétní repo/repa.
+- **Permissions:** *Contents: Read and write*, *Metadata: Read*, případně *Pull requests: Read and write* (pro CI).  
+  > Pro klasický PAT zvolte scope **repo** (minimum pro push/pull).
+
+#### 2) Uložení tajemství v GitHubu (Actions → Secrets & Variables)
+Repo → **Settings** → **Secrets and variables** → **Actions**:
+- **Secrets (tajemství):**
+  - `GCTS_TOKEN` = váš PAT (pro push/pull z gCTS/skriptů)
+  - *(volitelně)* `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` – pokud používáte GitHub App místo PAT
+- **Variables (proměnné):**
+  - `GCTS_REPO_URL` = `https://github.com/<org>/<repo>.git`
+  - `GCTS_DEV_HOST` = `https://<abap-dev-host>:443`
+  - `GCTS_DEV_CLIENT` = např. `100`
+  - *(volitelně)* `GCTS_QA_HOST`, `GCTS_QA_CLIENT`, apod.
+
+> **Pozn.:** Citlivá hesla k ABAP uživatelům (pokud je v CI potřebujete) dávejte vždy do **Secrets**, nikoli do Variables.
+
+##### Alternativa: GitHub CLI (pokud je v BAS k dispozici `gh`)
+```bash
+# Přihlášení do GitHubu (postupujte podle průvodce):
+gh auth login
+
+# Repo secrets
+gh secret set GCTS_TOKEN --repo <org>/<repo> --body "ghp_xxx..."
+
+# Repo variables
+gh variable set GCTS_REPO_URL --repo <org>/<repo> --body "https://github.com/<org>/<repo>.git"
+gh variable set GCTS_DEV_HOST  --repo <org>/<repo> --body "https://<abap-dev-host>:443"
+gh variable set GCTS_DEV_CLIENT --repo <org>/<repo> --body "100"
+```
+
+#### 3) Proměnné v BAS (rychlé exporty a trvalé .env)
+**Dočasně v aktuálním terminálu:**
+```bash
+export GITHUB_USER="tech-user"
+export GITHUB_TOKEN="ghp_xxx..."           # nepřepisovat do historie terminálu
+export GCTS_REPO_URL="https://github.com/<org>/<repo>.git"
+export GCTS_DEV_HOST="https://<abap-dev-host>:443"
+export GCTS_DEV_CLIENT="100"
+
+# ověření
+printenv | grep -E "GCTS_|GITHUB_"
+```
+
+**Trvale v pracovním prostoru (nesmí se commitnout):**
+```bash
+# ignorujte privátní .env soubory v gitu
+printf "\n.env*\n" >> .gitignore
+
+# vytvořte lokální .env
+cat > .env.local <<'EOF'
+GITHUB_USER=tech-user
+GITHUB_TOKEN=ghp_xxx...
+GCTS_REPO_URL=https://github.com/<org>/<repo>.git
+GCTS_DEV_HOST=https://<abap-dev-host>:443
+GCTS_DEV_CLIENT=100
+EOF
+```
+
+#### 4) GitHub Actions (příklad použití)
+```yaml
+env:
+  GCTS_REPO_URL: ${{ vars.GCTS_REPO_URL }}
+  GCTS_DEV_HOST: ${{ vars.GCTS_DEV_HOST }}
+  GCTS_DEV_CLIENT: ${{ vars.GCTS_DEV_CLIENT }}
+  # tajemství vždy přes secrets:
+  GCTS_TOKEN: ${{ secrets.GCTS_TOKEN }}
+
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
+
+  - name: ATC Remote Checks
+    run: ./scripts/run_atc.sh
+    env:
+      GCTS_TOKEN: ${{ secrets.GCTS_TOKEN }}
+
+  - name: gCTS deploy to QA
+    if: github.ref == 'refs/heads/main'
+    run: ./scripts/gcts_deploy.sh
+    env:
+      GCTS_TOKEN: ${{ secrets.GCTS_TOKEN }}
+      GCTS_REPO_URL: ${{ vars.GCTS_REPO_URL }}
+      GCTS_DEV_HOST: ${{ vars.GCTS_DEV_HOST }}
+      GCTS_DEV_CLIENT: ${{ vars.GCTS_DEV_CLIENT }}
+```
+
+#### 5) gCTS přístup z ABAP systému
+- V **gCTS** (UI nebo customizing) nastavte přihlašovací údaje ke vzdálenému Git repozitáři: technický GitHub účet + **PAT jako heslo**.
+- Ověřte **push** z DEV → GitHub a následný **pull/import** do QA přes gCTS/pipeline.
+
 ### Kroky (od nuly k prvnímu release)
-
-1. **Governance & identita**
-   - Založte **GitHub organizaci**, zapněte **SAML SSO**, definujte **týmy** a **CODEOWNERS**.
-   - Chraňte `main` přes **branch protection** a **rulesets** (povinné status checks).
-   - Rozhodněte **monorepo vs polyrepo**. Pro více balíčků zvažte core monorepo + zákaznické overlay repozitáře.
-
-2. **Bootstrap repozitářů**
-   - Vytvořte repozitáře pro **software components** (např. `/sc/ZNAMESPACE_CORE`).
-   - Přidejte **LICENSE**, **README**, **CONTRIBUTING**, **SECURITY**, šablony PR/MR a složku **ADR**.
-   - Definujte **branch model** (trunk‑based s krátkými feature větvemi).
-
-3. **gCTS konfigurace (DEV)**
-   - Zapněte a nastavte **gCTS** v DEV.
-   - Vytvořte **gCTS repozitáře** namapované na GitHub; propojte pomocí PAT nebo GitHub App.
-   - Nastavte **namespace** a **software components** pro prevenci kolizí.
-   - Oprávnění pro gCTS service user; definujte **gCTS registry** a vlastnictví.
-   - (Volit.) **Webhooky** z GitHubu pro importy/buildy.
-
-4. **Transportní trasy**
-   - Ověřte **TMS** trasy DEV→QA→PROD.
-   - Rozhodněte politiku propagace: automaticky po merge do `main` vs ruční schválení v pipeline.
-
-5. **Quality gates**
-   - Zprovozněte **centrální ATC** s pravidly ABAP Cloud a **remote ATC**.
-   - Povinné **AUnit** testy; nastavte prahy pokrytí (např. řádkové ≥ 60 %, kritické třídy ≥ 80 %).
-
-6. **GitHub Actions CI/CD**
-   - Vytvořte workflow `.github/workflows/ci.yml` pro PR a `main`:
-     ```yaml
-     name: ABAP CI/CD
-     on:
-       pull_request:
-       push:
-         branches: [ main ]
-     jobs:
-       build-test-deploy:
-         runs-on: ubuntu-latest
-         steps:
-           - name: Checkout
-             uses: actions/checkout@v4
-
-           # ATC vzdáleně (příklad – zavolejte své ATC API/skript)
-           - name: ATC Remote Checks
-             run: |
-               echo "Spusť ATC remote run proti DEV/kontrolnímu systému"
-               # curl/script pro spuštění a stažení výsledků; fail na kritických nálezech
-
-           # AUnit (příklad)
-           - name: AUnit Tests
-             run: |
-               echo "Spusť AUnit přes ADT nebo pipeline skript"
-               # fail při pádu testů nebo nízkém coverage
-
-           # gCTS deploy do QA (jen na push do main)
-           - name: gCTS Deploy to QA
-             if: github.ref == 'refs/heads/main'
-             run: |
-               echo "Spusť gCTS import do QA"
-               # piper gctsDeploy nebo wrapper; případně manuální approval
-     ```
-   - Uložte tajemství (PAT, endpointy) do **GitHub Actions Secrets**; pro cloud auth preferujte **OIDC**.
-
-7. **Počáteční obsah & cutover**
-   - Naimportujte existující ABAP objekty do nových gCTS repozitářů z DEV.
-   - Ověřte **pull/push** cyklus a transport do QA přes pipeline.
-   - Zastavte legacy CTS pro tyto komponenty, aby nevznikala divergence.
-
-8. **Release strategie**
-   - Zaveďte **release trains** (např. každé 2–4 týdny).
-   - Tagujte releasy, udržujte **CHANGELOG** a linkujte na transportní dokumenty.
-   - V **Cloud ALM** mapujte features → transporty → nasazení.
-
-9. **Dodávka ve škále pro více zákazníků**
-   - Pro **partnerské dodávky** mnoha zákazníkům zvažte balení jako **AAK Add‑On** s vaším **namespace** a verzovanými SP.
-   - Alternativně spolupracujte s landscape zákazníků přes **gCTS**, pokud akceptují Git‑based importy.
-
-10. **Security & compliance**
-    - Zapněte **secret scanning** a **Dependabot** (nebo ekvivalent) pro ne‑ABAP části.
-    - Prosazujte **podepsané commity** nebo DCO; auditní stopa přes **audit logy**.
-
-> **Výsledek:** Máte clean‑core, GitHub‑centrické in‑system řešení s gCTS, CI branami (ATC/AUnit) a automatizovanou propagací do QA/PROD — připravené pro onboarding dalších zákazníků bez forků core kódu.
+1. Governance & identita (org, SSO, teams, CODEOWNERS, branch protection).  
+2. Bootstrap repozitářů (LICENSE/README/CONTRIBUTING/SECURITY/ADR, branch model).  
+3. gCTS konfigurace v DEV, mapování na GitHub repa, oprávnění a registry.  
+4. TMS trasy DEV→QA→PROD, politika propagace.  
+5. Quality gates: centrální ATC (ABAP Cloud rules), AUnit & coverage.  
+6. GitHub Actions CI/CD (ATC + AUnit + gCTS deploy), tajemství/variables.  
+7. Počáteční import objektů, ověření push/pull a transportů.  
+8. Release trains, tagování, CHANGELOG, Cloud ALM pro mapování.  
+9. Dodávka ve škále (AAK Add‑On s namespace nebo gCTS spolupráce).  
+10. Security & compliance (secret scanning, Dependabot, signed commits).
 
 ---
 
@@ -413,21 +440,21 @@ flowchart LR
 ## Metodika: Sdílení kódu uvnitř jedné firmy pro více zákazníků
 
 ### Strategie repozitářů
-- **Core vs. zákaznická vrstva:** jeden **core produkt** (repo/knihovny) + tenká **zákaznická vrstva** per tenant jen s konfigurací. Vyhněte se forkům; preferujte **feature flags** a **customizing tabulky**.
-- **Monorepo vs. polyrepo:** monorepo zjednodušuje sdílení a atomické změny; polyrepo přináší jasnější vlastnictví a lehčí CI. Zvolte a pak **automatizujte aktualizace závislostí** (package registry).
-- **Znovupoužitelné balíčky:** publikujte ABAP a CAP/Node/Java knihovny do **interních registrů** (GitHub Packages / GitLab Package Registry) a **verzujte SemVerem**.
-- **Vyhněte se submodule:** raději balíčky nebo subtree vendoring.
+- **Core vs. zákaznická vrstva:** jeden **core produkt** + tenká **zákaznická vrstva** per tenant jen s konfigurací. Vyhněte se forkům; preferujte **feature flags** a **customizing tabulky**.
+- **Monorepo vs. polyrepo:** monorepo zjednodušuje sdílení a atomické změny; polyrepo přináší jasnější vlastnictví a lehčí CI. Volbu doplňte **automatickými aktualizacemi závislostí**.
+- **Znovupoužitelné balíčky:** publikujte knihovny do **interních registrů** (GitHub/GitLab Packages) a **verzujte SemVerem**.
+- **Submodules** raději ne; pokud musíte vendorovat, zvažte **subtree** nebo balíčky.
 
 ### Větvení & releasy
 - **Trunk‑based** s krátkými feature větvemi; PR/MR checks a **CODEOWNERS**.
 - **Release trains** (např. každé 2–4 týdny). `release/x.y`; hotfix přes `hotfix/x.y.z`.
-- **Zákaznické varianty** přes **konfiguraci** (DB tabulky, feature flags). Pouze výjimečně `customer/<name>` overlay repo s core jako **verzovanou závislostí**.
-- **Verzování:** **Semantic Versioning**; **CHANGELOG** a release notes; mapovat na **AAK SP** nebo **BTP MT SaaS**.
+- **Zákaznické varianty** přes **konfiguraci**; jen výjimečně `customer/<name>` overlay repo s core jako **verzovanou závislostí**.
+- **Verzování:** **Semantic Versioning**; **CHANGELOG** a release notes; mapování na **AAK SP** nebo **BTP MT SaaS**.
 
 ### CI/CD & kvalita
 - Povinné **ATC** (ABAP Cloud rules) + **AUnit** s prahy pokrytí.
 - **Matrix pipelines** pro podporované S/4 releasy nebo BTP regiony; **smoke testy** per konfigurace.
-- **Security skeny** (SAST/DAST/Secrets/SCA) a **licenční** kontroly brání mergím.
+- **Security** (SAST/DAST/Secrets/SCA) a **licenční** kontroly brání mergím.
 - **Automatický transport/nasazení:** **gCTS** (on‑prem/PCE) nebo **Cloud TMS**; **podepsané artefakty**.
 
 ### Prostředí & tajemství
@@ -443,237 +470,54 @@ flowchart LR
 
 ## Doporučené východisko (SAP Best Practice)
 
-1. **Preferujte Side‑by‑Side na BTP** pro multi‑customer produkty (ABAP env nebo CAP) → clean‑core & centrální updaty.  
-2. Když musí být in‑system, **dodejte Add‑On s rezervovaným namespace** a **vyvíjejte v ABAP Cloud** (released API) kde to jde.  
-3. Přijměte **gCTS** pro Git‑based verzování a nasazení; použijte **Project Piper** pipelines pro CI/CD.  
-4. Vynucujte **ATC (central checks)**, **AUnit** a **coverage** jako povinné brány.  
+1. **Preferujte Side‑by‑Side na BTP** pro multi‑customer produkty (ABAP env nebo CAP).  
+2. Když musí být in‑system, **dodejte Add‑On s rezervovaným namespace** a **vyvíjejte v ABAP Cloud** (released API).  
+3. Přijměte **gCTS** pro Git‑based verzování a nasazení; použijte **Project Piper** pipelines.  
+4. Vynucujte **ATC**, **AUnit** a **coverage** jako povinné brány.  
 5. Koordinujte releasy & transporty pomocí **SAP Cloud ALM**.
 
 ---
 
 ## Zdroje
 
-### SAP: ABAP Cloud & S/4HANA
-- ABAP Cloud – přehled a principy. <https://help.sap.com/docs/abap-cloud/abap-cloud/abap-cloud-in-nutshell>
-- S/4HANA Cloud ABAP Environment (embedded/“Steampunk”). <https://help.sap.com/doc/abapdocu_cp_index_htm/CLOUD/en-US/ABENS4_HANA_CLOUD_ABAP_ENV_GLOSRY.html>
-- ABAP Cloud – background PDF (3-tier model, clean core). <https://help.sap.com/doc/112b8531132e43398ed50b2ad38ab14b/latest/en-US/ffa919727c624f25a95bd2f9443244f4.pdf>
+### SAP – ABAP Cloud, S/4HANA & rozšíření
+- [ABAP Cloud – dokumentace (SAP Help)](https://help.sap.com/docs/abap-cloud)
+- [ABAP RESTful Application Programming Model (RAP)](https://help.sap.com/docs/abap-cloud/abap-restful-application-programming-model)
+- [S/4HANA rozšíření (Developer Extensibility – ABAP Cloud)](https://help.sap.com)
 
-### SAP: gCTS / CTS / CTS+
-- gCTS – koncept a použití Gitu v transportech. <https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/f319b168e87e42149e25e13c08d002b9.html>
-- Aktivace gCTS (průvodce). <https://help.sap.com/docs/ABAP_PLATFORM_NEW/4a368c163b08418890a406d413933ba7/e7a002e42d8544ae975c53bd112eb2f8.html>
-- gCTS registry / novinky. <https://help.sap.com/doc/34796706f38646f68d51a0fa0d4636e4/100/en-US/7976655f22f34a64b64c4526418db7ed.html>
-- CTS / CTS+ – obecný přehled a dokumentace. <https://support.sap.com/en/tools/software-logistics-tools/change-and-transport-system.html>
+### SAP – gCTS / CTS / ALM
+- [gCTS – Git-enabled Change and Transport System](https://help.sap.com)
+- [CTS / CTS+ – transportní systém](https://help.sap.com)
+- [SAP Cloud ALM – Change & Deployment Management](https://support.sap.com/en/alm/sap-cloud-alm.html)
 
-### SAP: Cloud ALM (Change & Deployment)
-- Release & Deployment Management (best practices). <https://support.sap.com/en/alm/sap-cloud-alm/implementation/sap-cloud-alm-implementation-expert-portal/change-deployment-management.html>
-- Learning Journey – Managing Change and Deployment. <https://learning.sap.com/learning-journeys/transforming-for-success-solution-transformation-with-sap-cloud-alm/managing-change-and-deployment>
+### SAP – CI/CD & kvalita kódu
+- [Project “Piper” – oficiální stránky](https://www.project-piper.io/)
+- [Project “Piper” – jenkins-library (GitHub)](https://github.com/SAP/jenkins-library)
+- [ABAP Test Cockpit (ATC)](https://help.sap.com)
+- [ABAP Unit – unit testy](https://help.sap.com)
 
-### SAP: CI/CD – Project “Piper”
-- Oficiální dokumentace Project “Piper” + guided tour. <https://www.project-piper.io/>
-- GitHub Action pro Piper. <https://github.com/SAP/project-piper-action>
-- Jenkins shared library (piper/jenkins-library). <https://github.com/SAP/jenkins-library>
+### SAP – CAP & multitenancy
+- [CAP – Cloud Application Programming Model (capire)](https://cap.cloud.sap/docs/)
 
-### SAP: abapGit
-- SAP Help – práce s abapGit (včetně BTP/Steampunk). <https://help.sap.com/docs/btp/sap-business-technology-platform/working-with-abapgit>
-- abapGit – oficiální repozitář a dokumentace. <https://github.com/abapGit/abapGit>
+### Komunita / nástroje
+- [abapGit – projekt a dokumentace](https://github.com/abapGit/abapGit)
 
-### SAP: CAP & Multitenancy (SaaS)
-- CAP Multitenancy (capire) a MTXS reference. <https://cap.cloud.sap/docs/guides/multitenancy/>
-- CAP – „Get started“ a obecné info. <https://cap.cloud.sap/docs/get-started/>
-- Multitenancy v ABAP Environment (poměr/terminologie). <https://help.sap.com/docs/btp/sap-business-technology-platform/multitenancy-in-abap-environment>
+### GitHub – platforma & governance
+- [GitHub Actions – dokumentace](https://docs.github.com/actions)
+- [GitHub CodeQL / Advanced Security](https://docs.github.com/code-security/codeql)
+- [Diagramy v Markdownu (Mermaid) na GitHubu](https://docs.github.com/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)
+- [Wiki na GitHubu (About Wikis)](https://docs.github.com/communities/documenting-your-project-with-wikis/about-wikis)
+- [Wiki na GitHubu (Adding or editing pages)](https://docs.github.com/communities/documenting-your-project-with-wikis/adding-or-editing-wiki-pages)
 
-### SAP: Kvalita kódu (ATC, AUnit)
-- ATC – spouštění a vzdálené kontroly. <https://help.sap.com/docs/btp/sap-business-technology-platform/executing-abap-test-cockpit-atc-check-runs>
-- ABAP Unit – přehled a použití (ADT). <https://help.sap.com/docs/abap-cloud/abap-development-tools-user-guide/unit-testing-in-abap>
-- Piper krok: gctsExecuteABAPQualityChecks (ATC+AUnit v CI). <https://www.project-piper.io/steps/gctsExecuteABAPQualityChecks/>
+### GitLab – platforma & bezpečnost
+- [GitLab CI/CD – přehled](https://docs.gitlab.com/ee/ci/)
+- [Aplikační bezpečnost (SAST/DAST/Dependency/Secrets)](https://docs.gitlab.com/ee/user/application_security/)
+- [Package Registry](https://docs.gitlab.com/ee/user/packages/package_registry/)
 
-### GitHub (platforma, bezpečnost, governance)
-- Actions – přehled a workflow syntaxe. <https://docs.github.com/actions>
-- Advanced Security & CodeQL. <https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security>
-- Enterprise Managed Users (EMU): přehled a „getting started“. <https://docs.github.com/en/enterprise-cloud%40latest/admin/managing-iam/understanding-iam-for-enterprises/about-enterprise-managed-users>
-- CODEOWNERS a branch protection / rulesets. <https://docs.github.com/articles/about-code-owners>
-- Packages / Container Registry. <https://docs.github.com/packages>
-- Mermaid v Markdownu na GitHubu (rendering). <https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams>
-
-### GitLab (platforma, bezpečnost, řízení přístupu)
-- GitLab CI/CD – start a reference. <https://docs.gitlab.com/ci/>
-- Aplik. bezpečnost: SAST / DAST / Dependency scanning. <https://docs.gitlab.com/user/application_security/sast/>
-- Remote Development / Workspaces. <https://docs.gitlab.com/user/project/remote_development/>
-- Group SAML SSO & SCIM. <https://docs.gitlab.com/user/group/saml_sso/>
-- Package Registry (uživatelské i administrace). <https://docs.gitlab.com/user/packages/>
+### Publikace dokumentace
+- [MkDocs Material – dokumentace](https://squidfunk.github.io/mkdocs-material/)
+- [Mermaid pro MkDocs (plugin)](https://github.com/fralau/mkdocs-mermaid2)
 
 ---
 
-## Příloha: UI5 ⚡️ vlastní NPM balíček (GitHub Packages) — vytvoření, publikace a použití
-
-> **Poznámka k aktuálnímu stavu:** Lokálně jsme knihovnu úspěšně rozběhli (přes `start-local` a/nebo `project-shim` / `loader.config`), nicméně **pro produkční deploy** je třeba zajistit, aby se **zdroje knihovny dostaly do buildu `dist`**. Tj. použít **project‑shim v `ui5.yaml`** (ne jen `ui5-local.yaml`) **nebo** „vendor copy“ do `webapp/` přes `prebuild` skript. Viz také:  
-> • Using npm packages in UI5 **without shims**: <https://community.sap.com/t5/technology-blog-posts-by-sap/using-npm-packages-in-ui5-without-shims/ba-p/13498798>  
-> • **Project shims** – using npm modules with UI5: <https://community.sap.com/t5/technology-blog-posts-by-members/project-shims-using-npm-modules-with-ui5/ba-p/13474992>
-
-### TL;DR
-1) Knihovna jako **UI5 library** (`ui5.yaml type: library`, `src/com/wozniak/library.js`, `utils.js`, `metadata.name = com.wozniak`).  
-2) Publikace na **GitHub Packages** (npm) — ideálně přes Actions s `GITHUB_TOKEN`.  
-3) V appce přidat závislost `"@wozniak90/shared-utils": "^x.y.z"`.  
-4) Do buildu dostat zdroje knihovny:  
-   - **A:** `project-shim` v **`ui5.yaml`** appky (čisté), **neproxyovat `/resources`** na CDN.  
-   - **B:** **vendor copy** do `webapp/(resources|thirdparty)/com/wozniak` + `sap.ui.loader.config({paths:{...}})`.  
-5) Importovat jako `"com/wozniak/utils"`; (volitelně) preload knihovny přes `"com.wozniak": {}` v `manifest.json`.
-
-### Knihovna — struktura a ukázky
-```
-SharedUtils/
-├─ ui5.yaml                  # type: library, metadata.name = com.wozniak
-├─ package.json              # name: @wozniak90/shared-utils
-└─ src/com/wozniak/
-   ├─ library.js
-   └─ utils.js
-```
-`ui5.yaml`:
-```yaml
-specVersion: "3.1"
-type: library
-metadata:
-  name: com.wozniak
-```
-`library.js`:
-```js
-sap.ui.define([], function () {
-  "use strict";
-  return sap.ui.getCore().initLibrary({
-    name: "com.wozniak",
-    version: "0.1.5",
-    noLibraryCSS: true,
-    types: [], interfaces: [], controls: [], elements: []
-  });
-});
-```
-`utils.js`:
-```js
-sap.ui.define([], function () {
-  "use strict";
-  return {
-    getHello(name = "Světe") { return `Ahoj, ${name}!`; }
-  };
-});
-```
-
-`package.json`:
-```json
-{
-  "name": "@wozniak90/shared-utils",
-  "version": "0.1.5",
-  "publishConfig": { "registry": "https://npm.pkg.github.com" },
-  "files": ["src", "ui5.yaml", "README.md"]
-}
-```
-
-### Publikace (GitHub Actions)
-`.github/workflows/publish.yml`:
-```yaml
-name: Publish to GitHub Packages
-on:
-  release:
-    types: [published]
-  push:
-    tags: ['v*']
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      NPM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@wozniak90'
-      - run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
-      - run: npm publish
-```
-
-### Instalace a použití v cílové appce
-`package.json` (app):
-```json
-{
-  "dependencies": {
-    "@wozniak90/shared-utils": "^0.1.5"
-  }
-}
-```
-
-#### Varianta A — `project-shim` v **`ui5.yaml`** (build/deploy)
-`ui5.yaml` (app, 2 dokumenty):
-```yaml
-specVersion: "3.1"
-type: application
-metadata: { name: net.atos.wozniak.frankenstein.billingdocuments.frankenstein }
-framework:
-  name: SAPUI5
-  version: "1.120.0"
-  libraries:
-    - name: sap.ui.core
-    - name: sap.m
-    - name: sap.ushell
-    - name: sap.f
-    - name: sap.ui.comp
-    - name: sap.ui.generic.app
-    - name: sap.suite.ui.generic.template
-    - name: themelib_sap_horizon
----
-specVersion: "3.1"
-kind: extension
-type: project-shim
-metadata: { name: shim-wozniak-shared-utils }
-shims:
-  configurations:
-    "@wozniak90/shared-utils":
-      specVersion: "3.1"
-      type: library
-      metadata: { name: com.wozniak }
-      resources:
-        configuration:
-          paths: { src: "src" }
-```
-> Pozor, **neproxyujte `/resources`** na `ui5.sap.com`, jinak přepíšete vlastní lib.
-
-#### Varianta B — vendor copy + loader paths (jistota)
-`package.json` (app):
-```json
-{
-  "scripts": {
-    "prebuild": "rm -rf webapp/thirdparty/com/wozniak && mkdir -p webapp/thirdparty/com/wozniak && cp -r node_modules/@wozniak90/shared-utils/src/com/wozniak/* webapp/thirdparty/com/wozniak/",
-    "build": "ui5 build --all"
-  }
-}
-```
-`Component.js`:
-```js
-sap.ui.loader.config({
-  paths: { "com/wozniak": sap.ui.require.toUrl("thirdparty/com/wozniak") }
-});
-```
-`manifest.json` (volitelně, preload):
-```json
-"sap.ui5": { "dependencies": { "libs": { "com.wozniak": {} } } }
-```
-
-#### Import v kódu
-```js
-sap.ui.define(["com/wozniak/utils", "sap/m/MessageToast"], function (Utils, MessageToast) {
-  "use strict";
-  MessageToast.show(Utils.getHello("Světe"));
-});
-```
-
-### Debug checklist
-- `/resources/com/wozniak/library.js` a `/resources/com/wozniak/utils.js` **200 OK** v prohlížeči.  
-- `npm ls @wozniak90/shared-utils` ukazuje verzi v **té** appce.  
-- `src/com/wozniak/library.js` existuje a namespace je **`com.wozniak`** (lowercase cesty).  
-- `start-local` čte `ui5-local.yaml`; **build/deploy** čte **`ui5.yaml`**.  
-- Pokud proxy → **nepřepisujte `/resources`** z CDN.
-
+> **Licence:** MIT (nebo přizpůsobte vlastní firemní licenci pro dokumentaci).
