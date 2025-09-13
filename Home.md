@@ -541,3 +541,328 @@ flowchart LR
 - Group SAML SSO & SCIM. [docs.gitlab.com+1](https://docs.gitlab.com/user/group/saml_sso/?utm_source=chatgpt.com)
     
 - Package Registry (uživatelské i administrace). [docs.gitlab.com+1](https://docs.gitlab.com/user/packages/?utm_source=chatgpt.com)
+
+
+
+Poznámky: UI5 ⚡️ vlastní NPM balíček (GitHub Packages) – vytvoření, publikace a použití v jiné appce
+
+Cíl: mít sdílenou UI5 knihovnu (utils) v samostatném repu a používat ji v jiné UI5 aplikaci.
+Stav: lokálně běží (se shimą / loader paths), deploy je potřeba dořešit tak, aby se knihovna dostala do buildu dist a fungovala i na ABAP backendu.
+
+TL;DR (rychlý recept)
+
+V repu knihovny udělej UI5 library: ui5.yaml (type: library), src/<namespace>/library.js, moduly (utils.js…), package.json s názvem @wozniak90/shared-utils (lowercase) + publishConfig.
+
+Publikuj na GitHub Packages (npm): ideálně přes GitHub Actions s GITHUB_TOKEN (viz workflow níže).
+
+V cílové appce přidej do package.json dependency "@wozniak90/shared-utils": "^x.y.z".
+
+Ať se knihovna dostane do buildu:
+
+Varianta A (čistá): project-shim v ui5.yaml appky (ne jen v ui5-local.yaml).
+
+Varianta B (jistota): „vendor copy“ do webapp/ (skript prebuild/postinstall) + sap.ui.loader.config({paths:{...}}).
+
+V kódu importuj moduly např. "com/wozniak/utils".
+
+V manifest.json může (nemusí) být "com.wozniak": {} v sap.ui5.dependencies.libs (preload knihovny → vyžaduje library.js).
+
+1) Repo knihovny – struktura a kód
+SharedUtils/
+├─ ui5.yaml                 # type: library, metadata.name = com.wozniak
+├─ package.json             # name: @wozniak90/shared-utils, publishConfig, files
+└─ src/
+   └─ com/wozniak/
+      ├─ library.js
+      └─ utils.js
+
+
+ui5.yaml (knihovna)
+
+specVersion: "3.1"
+type: library
+metadata:
+  name: com.wozniak
+
+
+src/com/wozniak/library.js
+
+sap.ui.define([], function () {
+  "use strict";
+  return sap.ui.getCore().initLibrary({
+    name: "com.wozniak",
+    version: "0.1.5",
+    noLibraryCSS: true,
+    types: [], interfaces: [], controls: [], elements: []
+  });
+});
+
+
+src/com/wozniak/utils.js
+
+sap.ui.define([], function () {
+  "use strict";
+  const Utils = {
+    getHello(name = "Světe") { return `Ahoj, ${name}!`; }
+  };
+  return Utils;
+});
+
+
+package.json (knihovna)
+
+{
+  "name": "@wozniak90/shared-utils",
+  "version": "0.1.5",
+  "description": "Společné utility pro UI5",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Wozniak90/SharedUtils.git"
+  },
+  "publishConfig": { "registry": "https://npm.pkg.github.com" },
+  "files": ["src", "ui5.yaml", "README.md"]
+}
+
+
+Důležité: lowercase scope i název (@wozniak90/shared-utils), metadata.name = com.wozniak, soubor library.js musí existovat.
+
+2) Publikace na GitHub Packages (npm)
+Workflow (GitHub Actions) – bez potřeby PAT
+
+.github/workflows/publish.yml
+
+name: Publish to GitHub Packages
+on:
+  release:
+    types: [published]
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NPM_TOKEN: ${{ secrets.GITHUB_TOKEN }} # pokud v repo .npmrc používá ${NPM_TOKEN}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@wozniak90'
+      - run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('package.json OK')"
+      - run: npm publish
+
+Běžné chyby a rychlé opravy
+
+EJSONPARSE – do package.json se dostal YAML (specVersion…) → oprav package.json na validní JSON.
+
+E404 – název balíčku s velkými písmeny (SharedUtils) → musí být lowercase.
+
+401 Unauthorized – v Actions se nepředal token → nastav NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }} a dej jobu packages: write.
+
+403 permission_denied – používáš fine-grained token github_pat_… (npm registry ho nebere) nebo chybí scopes; pro lokální instalaci použij PAT (classic) ghp_… se scope read:packages (+ repo pro private). Nezapomeň SSO Authorize, je-li organizace se SAML.
+
+.npmrc (obecně)
+
+@wozniak90:registry=https://npm.pkg.github.com
+always-auth=true
+//npm.pkg.github.com/:_authToken=${NPM_TOKEN}
+registry=https://registry.npmjs.org/
+
+
+Lokálně v BAS:
+
+export NPM_TOKEN=ghp_...   # PAT (classic)
+npm whoami --registry=https://npm.pkg.github.com  # mělo by vrátit tvoje GH jméno
+
+3) Použití v cílové UI5 aplikaci
+A) Přidej závislost
+
+package.json (app)
+
+{
+  "dependencies": {
+    "@wozniak90/shared-utils": "^0.1.5"
+  }
+}
+
+
+Pak npm install.
+
+B) Zajisti, že se knihovna dostane do buildu (→ deploy na ABAP)
+Varianta A – project-shim v ui5.yaml (doporučeno pro čistotu)
+
+ui5.yaml (app) – 2 dokumenty v jednom souboru:
+
+specVersion: "3.1"
+type: application
+metadata:
+  name: net.atos.wozniak.frankenstein.billingdocuments.frankenstein
+
+framework:
+  name: SAPUI5
+  version: "1.120.0"
+  libraries:
+    - name: sap.ui.core
+    - name: sap.m
+    - name: sap.ushell
+    - name: sap.f
+    - name: sap.ui.comp
+    - name: sap.ui.generic.app
+    - name: sap.suite.ui.generic.template
+    - name: themelib_sap_horizon
+
+# Pozor na proxy: neproxyuj /resources na ui5.sap.com, jinak přepíšeš lokální zdroje
+
+---
+specVersion: "3.1"
+kind: extension
+type: project-shim
+metadata:
+  name: shim-wozniak-shared-utils
+shims:
+  configurations:
+    "@wozniak90/shared-utils":
+      specVersion: "3.1"
+      type: library
+      metadata:
+        name: com.wozniak
+      resources:
+        configuration:
+          paths:
+            src: "src"
+
+Varianta B – vendor copy (jistota hned)
+
+package.json (app)
+
+{
+  "scripts": {
+    "prebuild": "rm -rf webapp/resources/com/wozniak && mkdir -p webapp/resources/com/wozniak && cp -r node_modules/@wozniak90/shared-utils/src/com/wozniak/* webapp/resources/com/wozniak/",
+    "build": "ui5 build --all"
+  }
+}
+
+
+Soubory se přibalí do dist/resources/com/wozniak/**.
+
+Loader paths (volitelné, ale praktické)
+
+Do Component.js před prvním použitím knihovny:
+
+sap.ui.loader.config({
+  paths: {
+    "com/wozniak": "/resources/com/wozniak/" // nebo sap.ui.require.toUrl("thirdparty/com/wozniak")
+  }
+});
+
+C) Manifest (preload knihovny – volitelné)
+
+manifest.json (app) – pokud chceš preload:
+
+"sap.ui5": {
+  "dependencies": {
+    "libs": {
+      "com.wozniak": {}
+    }
+  }
+}
+
+
+Když je v libs, UI5 při startu načte /resources/com/wozniak/library.js. Pokud libs neuděláš, stačí přímý import modulů knihovny v kódu.
+
+D) Import a použití v kódu
+sap.ui.define([
+  "com/wozniak/utils",
+  "sap/m/MessageToast"
+], function (Utils, MessageToast) {
+  "use strict";
+  MessageToast.show(Utils.getHello("Světe"));
+});
+
+4) Debug checklist
+
+URL testy v prohlížeči:
+/resources/com/wozniak/library.js, /resources/com/wozniak/utils.js → musí vrátit 200 + JS.
+(Pokud 404, dev server je neservíruje → zkontroluj shim / vendor copy / proxy.)
+
+Proxy v ui5.yaml: neproxyuj /resources na ui5.sap.com, jinak přepíšeš vlastní lib.
+
+npm whoami na https://npm.pkg.github.com → ověř token.
+
+npm ls @wozniak90/shared-utils → musí být nainstalované v té appce (ne jinde).
+
+Case-sensitive cesty: src/com/wozniak/library.js (vše lowercase).
+
+Start vs start-local: start-local čte ui5-local.yaml; build/deploy čte ui5.yaml.
+
+5) Deploy na ABAP – jak mít jistotu
+
+V dist/ neuvidíš SAP knihovny (sap/*) – to je normální, ty dodává runtime.
+
+V **dist/resources/com/wozniak/** musí být tvoje soubory – zajistí to project-shim v ui5.yaml (A) nebo vendor copy (B).
+
+Enterprise varianta: knihovnu nasadit jako samostatnou BSP / HTML5 app a mapovat resourceroots na její URL (registerModulePath).
+
+6) Dva užitečné zdroje
+
+Using npm packages in UI5 without shims (resourceroots / loader paths):
+https://community.sap.com/t5/technology-blog-posts-by-sap/using-npm-packages-in-ui5-without-shims/ba-p/13498798
+
+Project shims – using npm modules with UI5:
+https://community.sap.com/t5/technology-blog-posts-by-members/project-shims-using-npm-modules-with-ui5/ba-p/13474992
+
+7) Typické průšvihy & rychlé opravy (z našeho sezení)
+
+package.json obsahoval YAML (specVersion) → EJSONPARSE → oddělit ui5.yaml a opravit JSON.
+
+Názvy s velkými písmeny (@wozniak90/SharedUtils) → E404 → vše lowercase.
+
+401/403 při publish/install → token & scopes: používej GITHUB_TOKEN v Actions; lokálně PAT (classic) ghp_… s read:packages (+ repo pro private) & SSO authorize.
+
+Preload knihovny v manifestu bez library.js → script load error → doplnit library.js nebo dočasně vypnout preload.
+
+/resources proxy na CDN → vlastní lib „neexistuje“ → vypnout /resources proxy nebo dát shim/vendor copy.
+
+Appendix: minimální snippet pro appku (varianta B – vendor copy + loader paths)
+
+package.json
+
+{
+  "dependencies": { "@wozniak90/shared-utils": "^0.1.5" },
+  "scripts": {
+    "prebuild": "rm -rf webapp/thirdparty/com/wozniak && mkdir -p webapp/thirdparty/com/wozniak && cp -r node_modules/@wozniak90/shared-utils/src/com/wozniak/* webapp/thirdparty/com/wozniak/",
+    "build": "ui5 build --all"
+  }
+}
+
+
+Component.js
+
+sap.ui.loader.config({
+  paths: {
+    "com/wozniak": sap.ui.require.toUrl("thirdparty/com/wozniak")
+  }
+});
+
+
+manifest.json (volitelně, pro preload)
+
+"sap.ui5": { "dependencies": { "libs": { "com.wozniak": {} } } }
+
+
+Použití
+
+sap.ui.define(["com/wozniak/utils"], function (Utils) {
+  "use strict";
+  // ...
+});
+
+
+Tohle ti poběží lokálně, v preview i po deployi. Až bude čas, můžeš vendor copy nahradit čistým project-shim v ui5.yaml.
